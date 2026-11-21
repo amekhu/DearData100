@@ -1,41 +1,37 @@
-// unlock reasons will be categorised into groups first and declared as named constants so i know what is being 
-// represented in the array. final means the value cant be changed once assigned.
-final int messaging = 0; // this includes messages, whatsapp, discord
-final int social_media = 1; // this includes snapchat, instagram and tiktok
-final int productivity = 2; // this includes alarm, phone, maps, deliveroo, safari
-final int entertainment = 3; // this includes spotify, reading, minecraft, clash royal, roblox
-
-// change this later so it takes the data from my excel file, and creates an array according to the file.
-int[] unlockReasons = { //array to hold data categories
-  0, 1, 0, 2, 3,
-  1, 0, 4, 2, 1,
-  0, 3, 1, 2, 0,
-  4, 1, 0, 3, 2
-}; // these numbers will represent the different categories
+final String[] CATEGORIES = {"entertainment", "messaging", "productivity", "social_media"}; //array of categories (least-most)
+ArrayList<Unlock> allUnlocks = new ArrayList<Unlock>(); //empty list of every unlock (datapoints)
 
 void setup() {
-  size(600, 400);
-  background(245);
-  noStroke();
-
-  for (int i = 0; i < unlockReasons.length; i++) { //goes through every data point in array
-    int x = 60 + (i % 10) * 50;
-    int y = 60 + (i / 10) * 50;
-
-    fill(colourForReason(unlockReasons[i])); //calls colour picking method
-    ellipse(x, y, 28, 28); //draws circle to represent data
+  size(1000, 800); //window size
+  Table table = loadTable("data.csv", "header, csv"); //loads csv file
+  for (TableRow row:table.rows()){ //loops through all rows, storing them in table.rows
+    allUnlocks.add(new Unlock(row)); //adds unlock to the allUnlocks list
+   }
+  
+  //run check to see if csv is accessed properly
+  println(allUnlocks.size() + " total unlocks");
+  for (int i = 0; i<5; i++) { //loops 5 times so the first 5 unlocks are printed only
+    Unlock u = allUnlocks.get(i);
+    println(u.app + ", " + u.category + ", " + u.when());
   }
-
-  fill(30);
-  textSize(18);
-  text("My Phone Unlocks", 30, 25); //title
 }
 
-// method to return a colour for each category of unlock
-color colourForReason(int reason) {
-  if (reason == 0) return color(232, 121, 169);
-  if (reason == 1) return color(245, 158, 66);
-  if (reason == 2) return color(124, 107, 214);
-  if (reason == 3) return color(86, 168, 154);
-  return color(119, 119, 119);
+void draw() {
+  background(10,12,28); //dark navy blue (like a night skyy)
 }
+
+//one row = one unlock
+class Unlock{
+  String app, category, time, date; //each unlock will have these fields
+  Unlock(TableRow row){ //constructor
+    app = row.getString("app"); //gets values from the column
+    category = row.getString("category");
+    time = row.getString("time");
+    date = row.getString("date");
+  }
+    
+  String when(){ //method to put date and time together
+    return (date + " at " + time);
+  }
+}
+  
