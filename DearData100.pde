@@ -1,5 +1,5 @@
 final String[] CATEGORIES = {"entertainment", "messaging", "productivity", "social media"}; //array of categories (least-most)
-final float[] ORBITS = {125, 190, 255, 320}; //distance each planet will be from centre
+final float[] ORBITS = {100, 160, 220, 320}; //distance each planet will be from centre
 final float[] SPEEDS = {0.0090, 0.0065, 0.0045, 0.0030}; //speed each planet moves around its orbit (bigger = slower)
 
 ArrayList<Unlock> unlocks = new ArrayList<Unlock>(); //empty list of every unlock (datapoints)
@@ -31,6 +31,7 @@ void setup() {
 
 void draw() {
   background(10,12,28); //dark navy blue (like a night skyy)
+  text("phone unlocks", cx, cy);
   for (Planet i : planets) { // goes through every planet in planets and tells it to update its position
     i.update();
   }
