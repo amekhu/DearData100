@@ -7,6 +7,7 @@ ArrayList<Planet> planets = new ArrayList<Planet>(); //list of categories that w
 
 float cx, cy; //these variables will store the centre point of the screen
 Planet hoveredPlanet = null; //stores the Planet currently being hovered over, initally has no object so null
+Planet selectedPlanet = null; //stores the cat planet clicked and opened, null =no category open
 
 void setup() {
   size(1000, 800); //window size
@@ -34,7 +35,7 @@ void setup() {
 void draw() {
   background(10,12,28); //dark navy blue (like a night skyy)
   fill(200,170,80); //yellow colour for text (like a sun)
-  text("phone unlocks", cx, cy);
+  text(unlocks.size() + " phone unlocks", cx, cy);
   for (Planet i : planets) { // goes through every planet in planets and tells it to update its position
     i.update();
   }
@@ -85,8 +86,9 @@ class Planet{
   float orbitR, angle, speed; //these store the orbit size, current angle and movement speed
   float hover = 0; //highlights planet
   float dark = 0; //darkens planet
+  ArrayList<App> apps = new ArrayList<App>(); //stores all the different apps used in this category
   
-  Planet(String catName, int index, ArrayList<Unlock> unlocks) { //constructor takes the values passed through
+  Planet(String catName, int index, ArrayList<Unlock> unlocks) { //constructor takes the values passed through (for categories)
     name = catName;
     label = name;
     colour = catColour(name); //calls method to assign the category/planet colour
@@ -102,7 +104,30 @@ class Planet{
     radius = count; //planet radius using count (more counts = bigger)
     x = 200 + index*200; // places plnets in order across the screen
     y = height/2; //centres vertically
+    
+    //groups all the unlocks in this category by the app they came from
+    for (Unlock i : unlocks) { //loops through every unlock in the unlocks list
+      if (i.category.equals(name)) { //checks the unlock belongs to this category
+        App found = null; //temporary variable, stays null if this app doesn't have a planet yet
+        for (App app:apps) { //loops through the apps already made for this category
+          if (app.name.equals(i.app)) 
+          found = app; //if an app planet with the same name exists, store it
+        }
+        if (found == null) { //if this app hasn't been added yet
+          found = new App(i.app, colour); //creates a new app planet using the app name and its category colour
+          apps.add(found); //adds it to this categorys list of apps
+        }
+        found.unlocks.add(i); //stores unlock inside its matching app
+      }
+     }
     }
+    
+   Planet(String appName, color appColour){ //second contructor for different values passed (for App planet)
+     name = appName;
+     label = name;
+     colour = appColour;
+     angle = random(TWO_PI);
+   }
   
   color catColour(String cat) { //method to colour planet
     if (cat.equals("messaging")) 
@@ -161,8 +186,11 @@ class Planet{
   }
   
  }
- 
- 
- 
- 
- 
+
+//one app = one planet, orbited by every individual unlock
+class App extends Planet{
+  ArrayList<Unlock> unlocks = new ArrayList<Unlock>(); //stores every unlock belonging to the app
+  App(String app, color appcolour){
+    super(app, appcolour); //runs second constructor
+  }
+}
