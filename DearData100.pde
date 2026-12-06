@@ -4,7 +4,9 @@ final float[] SPEEDS = {0.0090, 0.0065, 0.0045, 0.0030}; //speed each planet mov
 
 ArrayList<Unlock> unlocks = new ArrayList<Unlock>(); //empty list of every unlock (datapoints)
 ArrayList<Planet> planets = new ArrayList<Planet>(); //list of categories that will be visualised as planets 
+
 float cx, cy; //these variables will store the centre point of the screen
+Planet hoveredPlanet = null; //stores the Planet currently being hovered over, initally has no object so null
 
 void setup() {
   size(1000, 800); //window size
@@ -31,9 +33,20 @@ void setup() {
 
 void draw() {
   background(10,12,28); //dark navy blue (like a night skyy)
+  fill(200,170,80); //yellow colour for text (like a sun)
   text("phone unlocks", cx, cy);
   for (Planet i : planets) { // goes through every planet in planets and tells it to update its position
     i.update();
+  }
+  
+  hoveredPlanet = null; //resets hoveredPlanet at the start of every frame
+  for (Planet i : planets) { //checks every planet to see if the mouse is over it
+    if (i.isOver()) { //checks whether the mouse is inside this planet
+      hoveredPlanet = i; //stores the planet the mouse is currently over
+    }
+  }
+  for (Planet i : planets) { //updates the hover and dim effects after finding the hovered planet
+    i.updateHover();
   }
   
   noFill(); //makes the orbit rings transparent
@@ -70,6 +83,8 @@ class Planet{
   int count; //number of unlocks for each vategory
   float radius, x, y; // these will store planet positioning
   float orbitR, angle, speed; //these store the orbit size, current angle and movement speed
+  float hover = 0; //highlights planet
+  float dark = 0; //darkens planet
   
   Planet(String catName, int index, ArrayList<Unlock> unlocks) { //constructor takes the values passed through
     name = catName;
@@ -102,19 +117,52 @@ class Planet{
   }
 
   void display() { // draws the planet and its category label
+    float currentRadius = radius * (1 + hover * 0.18); //slightly expands plaent when hovered
+    float transparency = 255 * (1-dark*0.7); //a set darkness for planets not hovered over
+    
     noStroke(); //removes the outline around the planet
-    fill(colour); //sets the fill colour to this planet's category colour
-    ellipse(x, y, radius * 2, radius * 2); //draws the planet (ellipse uses width and height radius is multiplied by 2
-
-    fill(255); //sets the text colour to white
+    fill(colour, transparency); //sets the fill colour to this planet's category colour
+    ellipse(x, y, currentRadius * 2, currentRadius * 2); //draws the planet (ellipse uses width and height radius is multiplied by 2
+    
+    if (hover > 0.05){
+      noFill();
+      stroke(255, transparency * hover * 0.8); //sets the outline to white and fades it in with the hover effect
+      strokeWeight(2); //makes the outline thicker
+      ellipse(x, y, currentRadius * 2 + 14, currentRadius * 2 + 14); //draws a ring around the planet
+    }
+    
+    noStroke(); //removes the outline before drawing text
+    fill(255, transparency * (0.55 + hover * 0.45)); //makes the label brighter when its planet is hovered
     textAlign(CENTER, CENTER); //centres the label around its x/y coordinates
     textSize(13); //sets the label text size
-    text(label, x, y + radius + 20); //draws the category label underneath the planet
+    text(label, x, y + currentRadius + 20); //draws the category label underneath the planet
+
+    if (hover > 0.5) { //only displays the unlock count once the hover effect is more than halfway complete
+      fill(255, transparency * 0.6); //sets the unlock count text to slightly transparent white
+      textSize(11); //makes the unlock count text smaller than the category label
+      text(count + " unlocks", x, y + currentRadius + 36); //displays the number of unlocks underneath the category label
+    }
   }
   
   void update() { //method to update the planet's position every frame
     angle += speed; //increases the angle slightly so the planet moves around its orbit
-    x = cx + cos(angle) * orbitR; //calculates the x position using the centre, angle and orbit radius
-    y = cy + sin(angle) * orbitR; //calculates the y position using the centre, angle and orbit radius
+    x = cx + cos(angle) * orbitR; //updates x pos
+    y = cy + sin(angle) * orbitR; //updates y pos
   }
+  
+  boolean isOver(){
+    return dist(mouseX, mouseY, x, y) < radius; //return true if the distance between mouse pos and planet pos 
+  }                                            // are within the planets radius (that means its hovered)
+  
+  void updateHover() {
+  hover = lerp(hover, (this == hoveredPlanet)?1:0, 0.15); //1 if hovered, 0 if not
+  boolean otherHovered = (hoveredPlanet != null && hoveredPlanet != this); //checks if another planet is being hovered
+  dark = lerp(dark, otherHovered ? 1 : 0, 0.12); //gradually dims planet if another is hovered (gradually with lerp)
+  }
+  
  }
+ 
+ 
+ 
+ 
+ 
