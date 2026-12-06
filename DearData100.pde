@@ -32,33 +32,53 @@ void setup() {
   }
 }
 
-void draw() {
-  background(10,12,28); //dark navy blue (like a night skyy)
-  fill(200,170,80); //yellow colour for text (like a sun)
-  text(unlocks.size() + " phone unlocks", cx, cy);
-  for (Planet i : planets) { // goes through every planet in planets and tells it to update its position
-    i.update();
-  }
-  
-  hoveredPlanet = null; //resets hoveredPlanet at the start of every frame
-  for (Planet i : planets) { //checks every planet to see if the mouse is over it
-    if (i.isOver()) { //checks whether the mouse is inside this planet
-      hoveredPlanet = i; //stores the planet the mouse is currently over
+void mousePressed(){
+  if (selectedPlanet == null){ // checks were at category view
+    if (hoveredPlanet != null){ //if mouse over a planet
+      selectedPlanet = hoveredPlanet; //opens app view when clicked
     }
   }
-  for (Planet i : planets) { //updates the hover and dim effects after finding the hovered planet
-    i.updateHover();
+   else{
+      selectedPlanet = null; //back to category view
+    }
+  }
+
+void draw() {
+  background(10,12,28); //dark navy blue (like a night skyy)
+  
+  if (selectedPlanet == null){ //default category view (no cat clicked)
+    fill(200,170,80); //yellow colour for text (like a sun)
+    text(unlocks.size() + " phone unlocks", cx, cy);
+    for (Planet i : planets) { // goes through every planet in planets and tells it to update its position
+      i.update();
+    }
+    hoveredPlanet = null; //resets hoveredPlanet at the start of every frame
+    for (Planet i : planets) { //checks every planet to see if the mouse is over it
+      if (i.isOver()) { //checks whether the mouse is inside this planet
+        hoveredPlanet = i; //stores the planet the mouse is currently over
+      }
+    }
+    for (Planet i : planets) { //updates the hover and dim effects after finding the hovered planet
+      i.updateHover();
+    }
+    noFill(); //makes the orbit rings transparent
+    stroke(255, 22); //sets  orbit ring outline to white ish
+    strokeWeight(1); //sets the thickness of ring
+    for (Planet i : planets) { //loops through every planet to draw its orbit ring
+      ellipse(cx, cy, i.orbitR * 2, i.orbitR * 2); //draws a circle around the centre using the planets orbit radius
+    }
+    for (Planet i : planets) { // goes through every planet in planets and tells it to draw itself
+      i.display();
+    }
   }
   
-  noFill(); //makes the orbit rings transparent
-  stroke(255, 22); //sets  orbit ring outline to white ish
-  strokeWeight(1); //sets the thickness of ring
-  for (Planet i : planets) { //loops through every planet to draw its orbit ring
-    ellipse(cx, cy, i.orbitR * 2, i.orbitR * 2); //draws a circle around the centre using the planets orbit radius
-  }
-  
-  for (Planet i : planets) { // goes through every planet in planets and tells it to draw itself
-    i.display();
+  else{ //category is clicked
+    hoveredPlanet = null; //reset hover
+    fill(200,170,80); //yellow
+    text(selectedPlanet.name, cx, cy); //displays what cat was clicked
+    for(App app: selectedPlanet.apps){
+      app.display(); //draws apps as planets
+    }
   }
 }
 
@@ -120,7 +140,17 @@ class Planet{
         found.unlocks.add(i); //stores unlock inside its matching app
       }
      }
+     
+    for (int j = 0; j<apps.size(); j++){ //loops through every app in cat
+      App app = apps.get(j); //gets current app
+      float appAngle = TWO_PI*j/apps.size(); //calculate angle for app to distribute evenly
+      float appOrbit = 180; //distance from screen centre
+      app.x =  cx + cos(appAngle) * appOrbit; //x pos
+      app.y =  cy + sin(appAngle) * appOrbit; //y pos
+      app.radius = (app.unlocks.size()*2)+10; //app size based off its unlock count
     }
+     
+   }
     
    Planet(String appName, color appColour){ //second contructor for different values passed (for App planet)
      name = appName;
