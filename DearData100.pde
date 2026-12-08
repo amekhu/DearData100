@@ -8,6 +8,9 @@ ArrayList<Planet> planets = new ArrayList<Planet>(); //list of categories that w
 float cx, cy; //these variables will store the centre point of the screen
 Planet hoveredPlanet = null; //stores the Planet currently being hovered over, initally has no object so null
 Planet selectedPlanet = null; //stores the cat planet clicked and opened, null =no category open
+String tipLine1 = null; //stores the first line of the box shown when hovering over an unlock dot
+String tipLine2 = null; //stores second line of hover box
+
 
 void setup() {
   size(1000, 800); //window size
@@ -38,16 +41,19 @@ void mousePressed(){
       selectedPlanet = hoveredPlanet; //opens app view when clicked
     }
   }
-   else{
-      selectedPlanet = null; //back to category view
-    }
+  else if (hoveredPlanet == null){ //if the click wasn't on an app planet or one of its dots
+    selectedPlanet = null; //back to category view
   }
+}
 
 void draw() {
   background(10,12,28); //dark navy blue (like a night skyy)
+  tipLine1 = null; //resets hover box every frame
+  tipLine2 = null;
   
   if (selectedPlanet == null){ //default category view (no cat clicked)
     fill(200,170,80); //yellow colour for text (like a sun)
+    textAlign(CENTER, CENTER); //centres the text (has to be set again bcs hover box changes it)
     text(unlocks.size() + " phone unlocks", cx, cy);
     for (Planet i : planets) { // goes through every planet in planets and tells it to update its position
       i.update();
@@ -75,12 +81,41 @@ void draw() {
   else{ //category is clicked
     hoveredPlanet = null; //reset hover
     fill(200,170,80); //yellow
+    textAlign(CENTER, CENTER); //centres the text again (the hover box changes it)
     text(selectedPlanet.name, cx, cy); //displays what cat was clicked
-    for(App app: selectedPlanet.apps){
-      app.display(); //draws apps as planets
+    for(App app: selectedPlanet.apps){ //checks every app to see if the mouse is over it (or over one of its dots)
+      if (app.isOver()){
+        hoveredPlanet = app; //an App can be stored here because it is also a Planet
+      }
+    }
+    for(App app: selectedPlanet.apps){ //goes through every app now the hovered one has been found
+      app.updateHover(); //inherited from Planet, highlights the hovered app and dims the others
+      app.updateTip(); //checks if the mouse is over one of this apps dots and sets the hover box text
+      app.display(); //draws apps as planets (and their dots)
     }
   }
+  drawTip(); //draws the hover box last so it sits on top of everything
 }
+
+//draws a small box beside the mouse showing the date and time of the unlock dot being hovered over
+void drawTip(){
+  if (tipLine1 == null) return; //does nothing if no dot is being hovered over
+  textSize(12);
+  float w = max(textWidth(tipLine1), textWidth(tipLine2)) +20; //works out width of box to fit text
+  float h = 46; //height
+  float tx = constrain(mouseX + 16, 6, width - w -6); //places box beside mouse, but within window
+  float ty = constrain(mouseY +16, 6, height - h -6);
+  stroke(255); //white
+  strokeWeight(1);
+  fill(15, 18,40, 235); //dark box
+  rect(tx,ty,w,h,8); //draws box (rounds corners)
+  noStroke();
+  textAlign(LEFT, TOP);
+  fill(255);
+  text(tipLine1, tx+10, ty+8); //date and time
+  text(tipLine2, tx+10, ty+26); //app
+}
+  
 
 //one row = one unlock
 class Unlock{
@@ -141,13 +176,14 @@ class Planet{
       }
      }
      
-    for (int j = 0; j<apps.size(); j++){ //loops through every app in cat
+    for (int j = 0; j < apps.size(); j++) {//loops through every app in cat
       App app = apps.get(j); //gets current app
-      float appAngle = TWO_PI*j/apps.size(); //calculate angle for app to distribute evenly
-      float appOrbit = 180; //distance from screen centre
-      app.x =  cx + cos(appAngle) * appOrbit; //x pos
-      app.y =  cy + sin(appAngle) * appOrbit; //y pos
+      float appAngle = TWO_PI*j/apps.size(); //gets angle for aopp to distribute evenly
+      float appOrbit = 180; //distance from centre
+      app.x = cx + cos(appAngle) * appOrbit; //x pos
+      app.y = cy + sin(appAngle) * appOrbit; //y pos
       app.radius = (app.unlocks.size()*2)+10; //app size based off its unlock count
+      app.count = app.unlocks.size(); //stores the number of unlocks so hover label displays it
     }
      
    }
@@ -156,7 +192,6 @@ class Planet{
      name = appName;
      label = name;
      colour = appColour;
-     angle = random(TWO_PI);
    }
   
   color catColour(String cat) { //method to colour planet
@@ -210,9 +245,9 @@ class Planet{
   }                                            // are within the planets radius (that means its hovered)
   
   void updateHover() {
-  hover = lerp(hover, (this == hoveredPlanet)?1:0, 0.15); //1 if hovered, 0 if not
-  boolean otherHovered = (hoveredPlanet != null && hoveredPlanet != this); //checks if another planet is being hovered
-  dark = lerp(dark, otherHovered ? 1 : 0, 0.12); //gradually dims planet if another is hovered (gradually with lerp)
+    hover = lerp(hover, (this == hoveredPlanet)?1:0, 0.15); //1 if hovered, 0 if not
+    boolean otherHovered = (hoveredPlanet != null && hoveredPlanet != this); //checks if another planet is being hovered
+    dark = lerp(dark, otherHovered ? 1 : 0, 0.12); //gradually dims planet if another is hovered (gradually with lerp)
   }
   
  }
@@ -220,7 +255,52 @@ class Planet{
 //one app = one planet, orbited by every individual unlock
 class App extends Planet{
   ArrayList<Unlock> unlocks = new ArrayList<Unlock>(); //stores every unlock belonging to the app
+  int hoveredDot = -1; //stores which dot the mosue is over (-1 means no dot)
   App(String app, color appcolour){
     super(app, appcolour); //runs second constructor
+  }
+  
+  PVector dotPos(int index){
+    float dotAngle = TWO_PI*index/unlocks.size(); //spaces dots evenly around app
+    float dotOrbit = radius*(1 + hover*0.18) + 12; //distance from app centre (uses hovered size so
+                                                   //dots dont overlap the planet
+    return new PVector(x+ cos(dotAngle)*dotOrbit, y + sin(dotAngle) * dotOrbit); //returns dot x and y pos
+  }
+  
+  int dotUnderMouse(){ //checks  every dot and returns the number of the hovered one (-1 if none)
+    for (int i=0; i<unlocks.size(); i++){
+      PVector p = dotPos(i); //gets this dots pos
+      if (dist(mouseX, mouseY, p.x, p.y) < 9){ //checks if mouse is close enough to dot
+        return i;
+      }
+    }
+    return -1;
+  }
+  
+  boolean isOver(){ //overrides Planets isOver check method so hovering a dot is like hovering the app
+    return super.isOver() || dotUnderMouse() != -1; //true if the mouse is over the planet (Planets version) or one of its dots
+  }
+  
+  void updateTip(){ //sets the hover box text if mouse is over one of this apps dots
+    hoveredDot = dotUnderMouse(); //stores which dot is hovered (-1 if none)
+    if (hoveredDot != -1){
+      tipLine1 = unlocks.get(hoveredDot).when(); //date and time of that individual unlock
+      tipLine2 = name; //which app it came from
+    }
+  }
+  
+  void display(){ //overrised Planets display method so dots get drawn too
+    super.display(); //runs planets first so everything else is drawns first
+    float transparency = 255 * (1-dark*0.7); //same dimming as the planets so dots fade with their app
+    noStroke(); //removes outlines of dots
+    fill (255, transparency);
+    for (int i=0; i < unlocks.size(); i++){ //loops through every unlock belonging to app
+      PVector p = dotPos(i); //gets position of dot
+      if (i==hoveredDot){
+        ellipse(p.x, p.y, 11, 11); //draws the hovered dot slightly bigger
+       } else {
+        ellipse(p.x, p.y, 6, 6); //draws one small dot for this unlock
+      }
+    }
   }
 }
